@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>图片字幕生成器</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      background: #f5f5f7;
+      color: #111827;
+    }
+
+    .app {
+      max-width: 960px;
+      margin: 24px auto 32px;
+      padding: 16px 20px 20px;
+      background: #ffffff;
+      border-radius: 12px;
+      border: 1px solid #e5e7eb;
+      box-shadow: 0 12px 30px rgba(15, 23, 42, 0.08);
+    }
+
+    header {
+      margin-bottom: 16px;
+    }
+
+    header h1 {
+      font-size: 20px;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    header p {
+      font-size: 13px;
+      color: #6b7280;
+    }
+
+    .panel {
+      border-radius: 10px;
+      border: 1px solid #e5e7eb;
+      padding: 12px 14px 16px;
+      background: #fafafa;
+      margin-top: 12px;
+    }
+
+    .panel h2 {
+      font-size: 15px;
+      font-weight: 600;
+      margin-bottom: 8px;
+      color: #111827;
+    }
+
+    .panel p.sub {
+      font-size: 12px;
+      color: #9ca3af;
+      margin-bottom: 8px;
+    }
+
+    .form-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+
+    .form-row label {
+      font-size: 13px;
+      color: #374151;
+      white-space: nowrap;
+    }
+
+    .file-input {
+      font-size: 13px;
+    }
+
+    .number-input {
+      width: 70px;
+      padding: 4px 6px;
+      border-radius: 6px;
+      border: 1px solid #d1d5db;
+      font-size: 13px;
+      outline: none;
+    }
+
+    .number-input:focus {
+      border-color: #2563eb;
+      box-shadow: 0 0 0 1px rgba(37, 99, 235, 0.25);
+    }
+
+    .color-input {
+      width: 40px;
+      height: 24px;
+      padding: 0;
+      border: 1px solid #d1d5db;
+      border-radius: 4px;
+      background: #ffffff;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 140px;
+      resize: vertical;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid #d1d5db;
+      font-size: 13px;
+      line-height: 1.6;
+      outline: none;
+    }
+
+    textarea:focus {
+      border-color: #2563eb;
+      box-shadow: 0 0 0 1px rgba(37, 99, 235, 0.25);
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 10px;
+      margin-top: 10px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      border: 1px solid #d1d5db;
+      background: #f9fafb;
+      color: #374151;
+      border-radius: 6px;
+      padding: 6px 12px;
+      font-size: 13px;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, color 0.15s, transform 0.08s;
+      white-space: nowrap;
+    }
+
+    .btn:hover {
+      background: #ecfdf5;
+      border-color: #6ee7b7;
+      color: #047857;
+    }
+
+    .btn-primary {
+      border-color: #16a34a;
+      background: #16a34a;
+      color: #ffffff;
+    }
+
+    .btn-primary:hover {
+      background: #15803d;
+      border-color: #15803d;
+    }
+
+    .hint {
+      font-size: 11px;
+      color: #9ca3af;
+      margin-top: 4px;
+    }
+
+    .preview-panel {
+      margin-top: 16px;
+    }
+
+    .preview-inner {
+      border-radius: 8px;
+      border: 1px solid #e5e7eb;
+      background: #ffffff;
+      padding: 12px;
+      min-height: 160px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: auto;
+    }
+
+    canvas {
+      max-width: 100%;
+      height: auto;
+      display: none;
+    }
+
+    .placeholder {
+      font-size: 13px;
+      color: #9ca3af;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <h1>图片字幕生成器</h1>
+      <p>上传图片，设置参数并输入多行字幕，一键生成底部带“切割感”字幕条的图片。</p>
+    </header>
+
+    <section class="panel">
+      <h2>参数设置</h2>
+      <p class="sub">每一行文字会生成一条统一高度、统一样式的字幕背景条，从下往上依次排列。</p>
+
+      <div class="form-row">
+        <label for="image-input">选择文件</label>
+        <input id="image-input" class="file-input" type="file" accept="image/*" />
+      </div>
+
+      <div class="form-row">
+        <label for="caption-height">字幕高度(px):</label>
+        <input id="caption-height" class="number-input" type="number" min="20" max="200" value="40" />
+
+        <label for="font-size">字体大小(px):</label>
+        <input id="font-size" class="number-input" type="number" min="10" max="80" value="20" />
+
+        <label for="font-color">字体颜色:</label>
+        <input id="font-color" class="color-input" type="color" value="#ffffff" />
+
+        <label for="stroke-color">轮廓颜色:</label>
+        <input id="stroke-color" class="color-input" type="color" value="#000000" />
+      </div>
+
+      <div class="form-row" style="flex-direction: column; align-items: stretch; gap: 4px;">
+        <label for="subtitle-input">字幕内容（每行一条，从上到下依次显示）</label>
+        <textarea id="subtitle-input" placeholder="例如：&#10;别吵&#10;我在给自己写钓鱼网站呢&#10;对，这年头&#10;咱们猫咪都能自己写代码了"></textarea>
+      </div>
+
+      <div class="btn-row">
+        <button id="generate-btn" class="btn btn-primary">生成字幕图片</button>
+        <button id="save-btn" class="btn">保存图片</button>
+      </div>
+
+      <p class="hint">建议图片宽度不超过约 1920 像素；字幕行数适中可获得更好的“切割感”。</p>
+    </section>
+
+    <section class="panel preview-panel">
+      <h2>预览</h2>
+      <p class="sub">下方展示的是最终将导出的图片内容。</p>
+      <div class="preview-inner">
+        <canvas id="preview-canvas"></canvas>
+        <div id="preview-placeholder" class="placeholder">
+          请先选择一张图片，然后输入字幕并点击“生成字幕图片”。
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const imageInput = document.getElementById("image-input");
+    const captionHeightInput = document.getElementById("caption-height");
+    const fontSizeInput = document.getElementById("font-size");
+    const fontColorInput = document.getElementById("font-color");
+    const strokeColorInput = document.getElementById("stroke-color");
+    const subtitleInput = document.getElementById("subtitle-input");
+    const generateBtn = document.getElementById("generate-btn");
+    const saveBtn = document.getElementById("save-btn");
+    const canvas = document.getElementById("preview-canvas");
+    const placeholder = document.getElementById("preview-placeholder");
+
+    const ctx = canvas.getContext("2d");
+
+    let originalImage = null;
+    let hasGenerated = false;
+
+    function setCanvasVisible(visible) {
+      if (visible) {
+        canvas.style.display = "block";
+        placeholder.style.display = "none";
+      } else {
+        canvas.style.display = "none";
+        placeholder.style.display = "block";
+      }
+    }
+
+    function setupCanvasSize() {
+      if (!originalImage) {
+        return null;
+      }
+
+      const maxWidth = 1920;
+      let scale = 1;
+      if (originalImage.width > maxWidth) {
+        scale = maxWidth / originalImage.width;
+      }
+
+      const width = Math.round(originalImage.width * scale);
+      const height = Math.round(originalImage.height * scale);
+
+      canvas.width = width;
+      canvas.height = height;
+
+      setCanvasVisible(true);
+
+      return { width, height };
+    }
+
+    function drawOnlyImage() {
+      if (!originalImage) {
+        return;
+      }
+      const size = setupCanvasSize();
+      if (!size) {
+        return;
+      }
+      const width = size.width;
+      const height = size.height;
+      ctx.clearRect(0, 0, width, height);
+      ctx.drawImage(originalImage, 0, 0, width, height);
+      hasGenerated = false;
+    }
+
+    imageInput.addEventListener("change", function (event) {
+      const file = event.target.files[0];
+      if (!file) {
+        return;
+      }
+
+      if (!file.type.startsWith("image/")) {
+        alert("请选择图片文件。");
+        imageInput.value = "";
+        return;
+      }
+
+      const maxSize = 10 * 1024 * 1024;
+      if (file.size > maxSize) {
+        alert("图片文件过大，请选择小于 10MB 的图片。");
+        imageInput.value = "";
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        const img = new Image();
+        img.onload = function () {
+          originalImage = img;
+          drawOnlyImage();
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+
+    generateBtn.addEventListener("click", function () {
+      if (!originalImage) {
+        alert("请先选择一张图片。");
+        return;
+      }
+
+      const captionHeight = parseInt(captionHeightInput.value, 10);
+      const fontSize = parseInt(fontSizeInput.value, 10);
+
+      if (!captionHeight || captionHeight <= 0) {
+        alert("请输入有效的字幕高度。");
+        return;
+      }
+
+      if (!fontSize || fontSize <= 0) {
+        alert("请输入有效的字体大小。");
+        return;
+      }
+
+      const textColor = fontColorInput.value || "#ffffff";
+      const strokeColor = strokeColorInput.value || "#000000";
+
+      const rawText = subtitleInput.value;
+      const lines = rawText
+        .split(/\r?\n/)
+        .map(function (line) {
+          return line.trim();
+        })
+        .filter(function (line) {
+          return line.length > 0;
+        });
+
+      if (!lines.length) {
+        alert("请输入至少一行字幕文字。");
+        return;
+      }
+
+      const size = setupCanvasSize();
+      if (!size) {
+        return;
+      }
+
+      const width = size.width;
+      const height = size.height;
+
+      ctx.clearRect(0, 0, width, height);
+      ctx.drawImage(originalImage, 0, 0, width, height);
+
+      const gap = Math.max(4, Math.round(captionHeight * 0.15));
+      const bottomMargin = 10;
+      let currentBottom = height - bottomMargin;
+
+      const fontFamily =
+        '-apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif';
+
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.font = fontSize + "px " + fontFamily;
+
+      const strokeWidth = Math.max(2, Math.round(fontSize / 10));
+      const backgroundColor = "rgba(0, 0, 0, 0.6)";
+
+      const maxTextWidth = width - 40;
+
+      for (let i = lines.length - 1; i >= 0; i -= 1) {
+        const text = lines[i];
+        const top = currentBottom - captionHeight;
+        const centerY = top + captionHeight / 2;
+
+        ctx.fillStyle = backgroundColor;
+        ctx.fillRect(0, top, width, captionHeight);
+
+        ctx.lineWidth = strokeWidth;
+        ctx.strokeStyle = strokeColor;
+        ctx.fillStyle = textColor;
+
+        ctx.strokeText(text, width / 2, centerY, maxTextWidth);
+        ctx.fillText(text, width / 2, centerY, maxTextWidth);
+
+        currentBottom = top - gap;
+
+        if (currentBottom < 0) {
+          break;
+        }
+      }
+
+      hasGenerated = true;
+    });
+
+    saveBtn.addEventListener("click", function () {
+      if (!originalImage) {
+        alert("请先选择一张图片并生成字幕。");
+        return;
+      }
+      if (!hasGenerated) {
+        alert("请先点击“生成字幕图片”，再保存。");
+        return;
+      }
+
+      const dataUrl = canvas.toDataURL("image/png");
+      const link = document.createElement("a");
+      const timeStr = new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19);
+      link.download = "subtitle-" + timeStr + ".png";
+      link.href = dataUrl;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    });
+
+    setCanvasVisible(false);
+  </script>
+</body>
+</html>
